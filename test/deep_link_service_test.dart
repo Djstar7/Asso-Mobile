@@ -290,6 +290,8 @@ void main() {
     expect(ok('https://asso-dashboard.sbs/p/1/x'), isFalse);
     expect(ok('https://asso-dashboard.sbs/admin/login'), isFalse);
     expect(ok('assomarket://asso-dashboard.sbs/wallet/1'), isFalse);
+    // Lien d'invitation : il ouvre l'application, qui reste sur son accueil.
+    expect(ok('https://asso-dashboard.sbs/app'), isFalse);
   });
 
   test('Flutter ne traite pas les liens à la place du service', () {
@@ -301,6 +303,7 @@ void main() {
         ),
         contains('android:pathPrefix="/p/"'),
         contains('android:pathPrefix="/b/"'),
+        contains('android:path="/app"'),
         isNot(contains('android:pathPrefix="/produit"')),
       ),
     );
