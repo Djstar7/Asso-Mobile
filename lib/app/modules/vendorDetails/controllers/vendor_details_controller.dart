@@ -1,13 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../data/providers/shop_service.dart';
 import '../../../data/providers/api_provider.dart';
 import '../../../data/providers/currency_service.dart';
-import '../../../core/values/constants.dart';
-import '../../../core/utils/app_feedback.dart';
 
 /// Critères de tri du catalogue d'une boutique.
 enum ShopProductSort {
@@ -299,16 +296,6 @@ class VendorDetailsController extends GetxController {
       }
     } finally {
       if (!isClosed && version == _requestVersion) isLoadingMore.value = false;
-    }
-  }
-
-  Future<void> copyShopLink() async {
-    final id = shopId;
-    if (id == null || id.isEmpty) return;
-    final url = AppConstants.shopUrl(id);
-    await Clipboard.setData(ClipboardData(text: url));
-    if (!isClosed) {
-      AppFeedback.show('vendor_details.link_copied'.tr, url);
     }
   }
 

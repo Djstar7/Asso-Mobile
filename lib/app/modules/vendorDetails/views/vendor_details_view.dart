@@ -358,9 +358,6 @@ class VendorDetailsView extends GetView<VendorDetailsController> {
         shop['is_certified'] == true || shop['is_certified'] == 1;
     final ownerName = shop['owner']?['name']?.toString();
     final ownerAvatar = shop['owner']?['profile_picture']?.toString();
-    final shopId = controller.shopId;
-    final shopName =
-        shop['name']?.toString() ?? 'vendor_details.default_shop_name'.tr;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -379,55 +376,6 @@ class VendorDetailsView extends GetView<VendorDetailsController> {
               icon: Icons.verified_rounded,
             ),
             SizedBox(height: AppDesign.space3),
-          ],
-
-          if (ShareLinks.enabled &&
-              shopId != null &&
-              (int.tryParse(shopId) ?? 0) > 0) ...[
-            Wrap(
-              spacing: AppDesign.space2,
-              runSpacing: AppDesign.space2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Builder(
-                  builder: (buttonContext) => FilledButton.icon(
-                    onPressed: () => ShareLinks.shareShop(
-                      id: shopId,
-                      name: shopName,
-                      origin: ShareLinks.originOf(buttonContext),
-                    ),
-                    icon: const Icon(Icons.share_rounded, size: 18),
-                    label: Text('vendor_details.share'.tr),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppDesign.accent,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 48),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: AppDesign.space4,
-                        vertical: AppDesign.space3,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppDesign.radiusMd),
-                      ),
-                    ),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: controller.copyShopLink,
-                  icon: const Icon(Icons.link_rounded, size: 18),
-                  label: Text('vendor_details.copy_link'.tr),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.ds.textSecondary,
-                    minimumSize: const Size(0, 48),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppDesign.space3,
-                      vertical: AppDesign.space3,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: AppDesign.space4),
           ],
 
           if (description.isNotEmpty) ...[
