@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../../data/providers/shop_service.dart';
+import '../../../data/providers/api_provider.dart';
 import '../../../data/providers/currency_service.dart';
 
 /// Critères de tri du catalogue d'une boutique.
@@ -19,7 +22,41 @@ enum ShopProductSort {
   String get label => labelKey.tr;
 }
 
+typedef ShopPageLoader =
+    Future<ApiResponse> Function(
+      String shopId, {
+      required int page,
+      required String search,
+      required String sort,
+      required bool inStockOnly,
+    });
+
 class VendorDetailsController extends GetxController {
+  VendorDetailsController({ShopPageLoader? loadShop})
+    : _loadShop = loadShop ?? _defaultLoadShop;
+
+  final ShopPageLoader _loadShop;
+  final hasMoreProducts = false.obs;
+  final isLoadingMore = false.obs;
+  final loadMoreError = ''.obs;
+  int _currentPage = 1;
+  int _requestVersion = 0;
+  bool _serverPagination = false;
+  Timer? _searchDebounce;
+
+  static Future<ApiResponse> _defaultLoadShop(
+    String shopId, {
+    required int page,
+    required String search,
+    required String sort,
+    required bool inStockOnly,
+  }) => ShopService.getPublicShop(
+    shopId,
+    page: page,
+    search: search,
+    sort: sort,
+    inStockOnly: inStockOnly,
+  );
   final RxBool isLoading = true.obs;
   final RxBool hasError = false.obs;
   final RxString errorMessage = ''.obs;
@@ -43,12 +80,15 @@ class VendorDetailsController extends GetxController {
 
   @override
   void onClose() {
+    _searchDebounce?.cancel();
+    _requestVersion++;
     searchController.dispose();
     super.onClose();
   }
 
   /// Catalogue après recherche, filtre et tri.
   List<Map<String, dynamic>> get visibleProducts {
+    if (_serverPagination) return products.toList();
     final terms = query.value.trim().toLowerCase();
     final result = products.where((product) {
       if (inStockOnly.value && _stockOf(product) <= 0) return false;
@@ -75,7 +115,8 @@ class VendorDetailsController extends GetxController {
         result.sort((a, b) => _priceOf(b).compareTo(_priceOf(a)));
       case ShopProductSort.nameAsc:
         result.sort(
-          (a, b) => _nameOf(a).toLowerCase().compareTo(_nameOf(b).toLowerCase()),
+          (a, b) =>
+              _nameOf(a).toLowerCase().compareTo(_nameOf(b).toLowerCase()),
         );
     }
     return result;
@@ -85,22 +126,39 @@ class VendorDetailsController extends GetxController {
   bool get hasActiveFilters =>
       query.value.trim().isNotEmpty || inStockOnly.value;
 
-  void onSearchChanged(String value) => query.value = value;
+  void onSearchChanged(String value) {
+    query.value = value;
+    _searchDebounce?.cancel();
+    _requestVersion++;
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 350),
+      fetchShopDetails,
+    );
+  }
 
   void clearSearch() {
     searchController.clear();
     query.value = '';
+    fetchShopDetails();
   }
 
-  void setSort(ShopProductSort value) => sort.value = value;
+  void setSort(ShopProductSort value) {
+    sort.value = value;
+    fetchShopDetails();
+  }
 
-  void toggleInStockOnly() => inStockOnly.value = !inStockOnly.value;
+  void toggleInStockOnly() {
+    inStockOnly.value = !inStockOnly.value;
+    fetchShopDetails();
+  }
 
   /// Remet le catalogue à plat, recherche comprise.
   void resetFilters() {
-    clearSearch();
+    searchController.clear();
+    query.value = '';
     inStockOnly.value = false;
     sort.value = ShopProductSort.recent;
+    fetchShopDetails();
   }
 
   static double _priceOf(Map<String, dynamic> product) {
@@ -133,43 +191,111 @@ class VendorDetailsController extends GetxController {
     }
   }
 
+  String get _apiSort => switch (sort.value) {
+    ShopProductSort.recent => 'recent',
+    ShopProductSort.priceAsc => 'price_asc',
+    ShopProductSort.priceDesc => 'price_desc',
+    ShopProductSort.nameAsc => 'name_asc',
+  };
+
+  void _applyPage(Map<String, dynamic> body, {required bool append}) {
+    final shop = Map<String, dynamic>.from(body['shop'] as Map);
+    final items = (shop['products'] as List? ?? [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    if (append) {
+      final existingIds = products.map((item) => '${item['id']}').toSet();
+      products.addAll(items.where((item) => existingIds.add('${item['id']}')));
+    } else {
+      shopData.value = shop;
+      shopStats.value = body['stats'] is Map
+          ? Map<String, dynamic>.from(body['stats'] as Map)
+          : null;
+      products.assignAll(items);
+    }
+    final pagination = body['pagination'];
+    _serverPagination = pagination is Map;
+    _currentPage = pagination is Map
+        ? int.tryParse('${pagination['current_page']}') ?? 1
+        : 1;
+    hasMoreProducts.value = pagination is Map && pagination['has_more'] == true;
+  }
+
   Future<void> fetchShopDetails() async {
-    if (shopId == null) return;
-
+    final id = shopId;
+    if (id == null) return;
+    _searchDebounce?.cancel();
+    final version = ++_requestVersion;
+    // Garder la recherche et son focus pendant le rechargement du catalogue.
+    isLoading.value = shopData.value == null;
+    isLoadingMore.value = !isLoading.value;
+    hasError.value = false;
+    errorMessage.value = '';
+    loadMoreError.value = '';
     try {
-      isLoading.value = true;
-      hasError.value = false;
-      errorMessage.value = '';
-
-      print('🏪 Fetching shop details for ID: $shopId');
-
-      final response = await ShopService.getPublicShop(shopId!);
-
-      if (response.success && response.data != null) {
-        shopData.value = response.data!['shop'] as Map<String, dynamic>?;
-        shopStats.value = response.data!['stats'] as Map<String, dynamic>?;
-
-        // Extract products from shop data
-        final shopProducts = shopData.value?['products'] as List<dynamic>?;
-        if (shopProducts != null) {
-          products.value = shopProducts.cast<Map<String, dynamic>>();
-        }
-
-        print('✅ Shop details loaded successfully');
-        print('   Shop name: ${shopData.value?['name']}');
-        print('   Products count: ${products.length}');
+      final response = await _loadShop(
+        id,
+        page: 1,
+        search: query.value,
+        sort: _apiSort,
+        inStockOnly: inStockOnly.value,
+      );
+      if (isClosed || version != _requestVersion) return;
+      if (response.success && response.data?['shop'] is Map) {
+        _applyPage(response.data!, append: false);
       } else {
         hasError.value = true;
         errorMessage.value = response.message.isNotEmpty
             ? response.message
             : 'vendor_details.errors.load_failed'.tr;
       }
-    } catch (e) {
-      print('❌ Error fetching shop details: $e');
+    } catch (_) {
+      if (isClosed || version != _requestVersion) return;
       hasError.value = true;
       errorMessage.value = 'vendor_details.errors.loading_error'.tr;
     } finally {
-      isLoading.value = false;
+      if (!isClosed && version == _requestVersion) {
+        isLoading.value = false;
+        isLoadingMore.value = false;
+      }
+    }
+  }
+
+  Future<void> loadMoreProducts() async {
+    final id = shopId;
+    if (id == null ||
+        isLoading.value ||
+        isLoadingMore.value ||
+        (_searchDebounce?.isActive ?? false) ||
+        !hasMoreProducts.value) {
+      return;
+    }
+    final version = _requestVersion;
+    isLoadingMore.value = true;
+    loadMoreError.value = '';
+    try {
+      final response = await _loadShop(
+        id,
+        page: _currentPage + 1,
+        search: query.value,
+        sort: _apiSort,
+        inStockOnly: inStockOnly.value,
+      );
+      if (isClosed || version != _requestVersion) return;
+      if (response.success && response.data?['shop'] is Map) {
+        _applyPage(response.data!, append: true);
+      } else {
+        loadMoreError.value = response.message.isNotEmpty
+            ? response.message
+            : 'vendor_details.errors.load_failed'.tr;
+      }
+    } catch (_) {
+      if (!isClosed && version == _requestVersion) {
+        loadMoreError.value = 'vendor_details.errors.loading_error'.tr;
+      }
+    } finally {
+      if (!isClosed && version == _requestVersion) isLoadingMore.value = false;
     }
   }
 

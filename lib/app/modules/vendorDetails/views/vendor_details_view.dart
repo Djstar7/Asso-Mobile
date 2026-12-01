@@ -164,9 +164,7 @@ class VendorDetailsView extends GetView<VendorDetailsController> {
             final visible = controller.visibleProducts;
 
             if (visible.isEmpty) {
-              return SliverToBoxAdapter(
-                child: _buildEmptyProducts(context),
-              );
+              return SliverToBoxAdapter(child: _buildEmptyProducts(context));
             }
 
             return SliverPadding(
@@ -179,18 +177,112 @@ class VendorDetailsView extends GetView<VendorDetailsController> {
               sliver: SliverGrid(
                 gridDelegate: ProductCard.gridDelegate(context),
                 delegate: SliverChildBuilderDelegate(
-                  (context, index) => _buildProductCard(context, visible[index]),
+                  (context, index) =>
+                      _buildProductCard(context, visible[index]),
                   childCount: visible.length,
                 ),
               ),
             );
           }),
-          SliverToBoxAdapter(
-            child: SizedBox(height: context.ds.gutter),
-          ),
+          SliverToBoxAdapter(child: _buildPagination(context)),
+          SliverToBoxAdapter(child: SizedBox(height: context.ds.gutter)),
         ],
       ),
     );
+  }
+
+  /// La suite du catalogue reste accessible sans bloquer les produits affichés.
+  Widget _buildPagination(BuildContext context) {
+    return Obx(() {
+      final loading = controller.isLoadingMore.value;
+      final failed = controller.loadMoreError.value.isNotEmpty;
+      if (!controller.hasMoreProducts.value && !loading && !failed) {
+        return const SizedBox.shrink();
+      }
+
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          context.ds.gutter,
+          0,
+          context.ds.gutter,
+          AppDesign.space6,
+        ),
+        child: Center(
+          child: loading
+              ? Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppDesign.accent,
+                        ),
+                      ),
+                      SizedBox(width: AppDesign.space3),
+                      Flexible(
+                        child: Text(
+                          'vendor_details.pagination.loading'.tr,
+                          style: context.body2.copyWith(
+                            color: context.ds.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (failed) ...[
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'vendor_details.pagination.error'.tr,
+                          textAlign: TextAlign.center,
+                          style: context.body2.copyWith(
+                            color: context.ds.textSecondary,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: AppDesign.space3),
+                    ],
+                    OutlinedButton.icon(
+                      onPressed: controller.loadMoreProducts,
+                      icon: Icon(
+                        failed
+                            ? Icons.refresh_rounded
+                            : Icons.expand_more_rounded,
+                        size: 20,
+                      ),
+                      label: Text(
+                        failed
+                            ? 'vendor_details.pagination.retry'.tr
+                            : 'vendor_details.pagination.load_more'.tr,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: context.ds.textPrimary,
+                        side: BorderSide(color: context.ds.border),
+                        minimumSize: const Size(0, 48),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppDesign.space5,
+                          vertical: AppDesign.space3,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppDesign.radiusMd,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    });
   }
 
   /// Bandeau de la boutique : image de couverture, logo et nom.
@@ -198,7 +290,8 @@ class VendorDetailsView extends GetView<VendorDetailsController> {
   /// Le nom ne figure plus qu'ici : répété juste en dessous dans la fiche, il
   /// occupait deux fois la même place sans rien apprendre de plus.
   Widget _buildAppBar(BuildContext context, Map<String, dynamic> shop) {
-    final shopName = shop['name']?.toString() ?? 'vendor_details.default_shop_name'.tr;
+    final shopName =
+        shop['name']?.toString() ?? 'vendor_details.default_shop_name'.tr;
     final shopLogo = shop['logo']?.toString();
     final cover = shop['cover']?.toString() ?? shop['banner']?.toString();
 
@@ -392,9 +485,7 @@ class VendorDetailsView extends GetView<VendorDetailsController> {
         vertical: AppDesign.space10,
       ),
       child: AppEmptyState(
-        icon: filtered
-            ? Icons.search_off_rounded
-            : Icons.shopping_bag_outlined,
+        icon: filtered ? Icons.search_off_rounded : Icons.shopping_bag_outlined,
         title: filtered
             ? 'vendor_details.empty.no_match_title'.tr
             : 'vendor_details.empty.empty_shop_title'.tr,
@@ -445,7 +536,9 @@ class VendorDetailsView extends GetView<VendorDetailsController> {
 
     return ProductCard(
       video: WholesaleVideo.fromJson(product['video']),
-      name: product['name']?.toString() ?? 'vendor_details.default_product_name'.tr,
+      name:
+          product['name']?.toString() ??
+          'vendor_details.default_product_name'.tr,
       price: CurrencyService.formatProductPrice(product),
       badgeLabel: isOutOfStock ? 'vendor_details.out_of_stock'.tr : null,
       badgeTone: AppBadgeTone.neutral,
@@ -483,7 +576,6 @@ class VendorDetailsView extends GetView<VendorDetailsController> {
     );
   }
 }
-
 
 /// Couverture du bandeau : image de la boutique, ou aplat de marque.
 ///
@@ -582,11 +674,8 @@ class _ShopLogo extends StatelessWidget {
         child: Image.network(
           url,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Icon(
-            Icons.storefront_rounded,
-            color: AppDesign.accent,
-            size: 32,
-          ),
+          errorBuilder: (_, __, ___) =>
+              Icon(Icons.storefront_rounded, color: AppDesign.accent, size: 32),
         ),
       ),
     );
@@ -771,7 +860,7 @@ class _OwnerAvatar extends StatelessWidget {
 /// quelques pixels suffisait à faire déborder la colonne.
 class _SearchBar extends StatelessWidget implements PreferredSizeWidget {
   _SearchBar({required this.controller, required BuildContext context})
-      : preferredSize = Size.fromHeight(_measure(context));
+    : preferredSize = Size.fromHeight(_measure(context));
 
   final VendorDetailsController controller;
 

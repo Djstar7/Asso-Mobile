@@ -4375,6 +4375,7 @@
   },
   "vendor_dashboard": {
     "storefront": {
+      "share_shop": "Share my shop",
       "id": "Shop ID: @id",
       "copy_id": "Copy shop ID",
       "id_copied": "Shop ID copied",
@@ -4472,6 +4473,12 @@
     }
   },
   "vendor_details": {
+    "pagination": {
+      "load_more": "Load more products",
+      "loading": "Loading products…",
+      "error": "Could not load more products.",
+      "retry": "Try again"
+    },
     "share": "Share this shop",
     "sort": {
       "recent": "Newest",
