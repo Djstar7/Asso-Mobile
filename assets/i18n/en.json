@@ -4374,6 +4374,13 @@
     }
   },
   "vendor_dashboard": {
+    "storefront": {
+      "id": "Shop ID: @id",
+      "copy_id": "Copy shop ID",
+      "id_copied": "Shop ID copied",
+      "view_web": "View my shop on the web",
+      "open_failed": "Could not open your storefront. Please try again."
+    },
     "verification": {
       "pending_message": "Your request is being reviewed",
       "verified": "Verified shop",

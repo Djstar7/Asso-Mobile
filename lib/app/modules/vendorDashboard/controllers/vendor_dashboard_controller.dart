@@ -3,6 +3,8 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import '../../../data/providers/boost_service.dart';
 import '../../../data/providers/vendor_service.dart';
@@ -488,6 +490,47 @@ class VendorDashboardController extends GetxController {
     // checkVerificationStatus appelle déjà _fetchVendorStats qui récupère
     // toutes les données incluant pending_orders
     await Future.wait([checkVerificationStatus(), _fetchBoosts()]);
+  }
+
+  String? get shopWebUrl {
+    final id = shopId.value;
+    if (id == null) return null;
+    // Sur le site vendeur, la vitrine utilise le meme domaine, y compris en local.
+    return AppConstants.isVendorWeb
+        ? Uri.base.resolve('/b/$id').toString()
+        : AppConstants.shopUrl(id);
+  }
+
+  Future<void> copyShopId() async {
+    final id = shopId.value;
+    if (id == null) return;
+    await Clipboard.setData(ClipboardData(text: '$id'));
+    AppFeedback.show(
+      'vendor_dashboard.storefront.id_copied'.tr,
+      'vendor_dashboard.storefront.id'.trParams({'id': '$id'}),
+    );
+  }
+
+  Future<void> openShopWeb() async {
+    final url = shopWebUrl;
+    if (url == null) return;
+    try {
+      final opened = await launchUrl(
+        Uri.parse(url),
+        // Le navigateur integre evite qu'un lien associe rouvre l'application.
+        mode: AppConstants.isVendorWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.inAppBrowserView,
+        webOnlyWindowName: '_blank',
+      );
+      if (opened) return;
+    } catch (_) {
+      // Meme retour si le navigateur bloque l'ouverture de la vitrine.
+    }
+    AppFeedback.show(
+      'common.error'.tr,
+      'vendor_dashboard.storefront.open_failed'.tr,
+    );
   }
 
   void navigateToPackages() {

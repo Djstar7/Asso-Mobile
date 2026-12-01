@@ -127,80 +127,140 @@ class VendorDashboardView extends GetView<VendorDashboardController> {
         borderRadius: BorderRadius.circular(AppDesign.radiusLg),
         border: Border.all(color: ds.border),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildShopLogo(context, logoSize),
-          SizedBox(width: AppDesign.space4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildShopLogo(context, logoSize),
+              SizedBox(width: AppDesign.space4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(
-                      child: Obx(
-                        () => Text(
-                          controller.shopName.value,
-                          style: context.h6.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: ds.textPrimary,
-                            height: 1.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                    // Certification : un pictogramme suffit, sans halo coloré.
-                    Obx(
-                      () => controller.isCertified.value
-                          ? Padding(
-                              padding: EdgeInsets.only(left: AppDesign.space1),
-                              child: Icon(
-                                Icons.verified_rounded,
-                                color: AppDesign.info,
-                                size: 16,
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-                Obx(() {
-                  if (controller.shopLocation.value.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: EdgeInsets.only(top: AppDesign.space1),
-                    child: Row(
+                    Row(
                       children: [
-                        Icon(
-                          Icons.place_outlined,
-                          size: 13,
-                          color: ds.textTertiary,
-                        ),
-                        SizedBox(width: AppDesign.space1),
                         Flexible(
-                          child: Text(
-                            controller.shopLocation.value,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.caption.copyWith(
-                              color: ds.textTertiary,
+                          child: Obx(
+                            () => Text(
+                              controller.shopName.value,
+                              style: context.h6.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: ds.textPrimary,
+                                height: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ),
+                        // Certification : un pictogramme suffit, sans halo coloré.
+                        Obx(
+                          () => controller.isCertified.value
+                              ? Padding(
+                                  padding: EdgeInsets.only(
+                                    left: AppDesign.space1,
+                                  ),
+                                  child: Icon(
+                                    Icons.verified_rounded,
+                                    color: AppDesign.info,
+                                    size: 16,
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
                       ],
                     ),
-                  );
-                }),
-                SizedBox(height: AppDesign.space2),
-                Obx(() => _buildVerificationBadge(context)),
-              ],
-            ),
+                    Obx(() {
+                      if (controller.shopLocation.value.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: EdgeInsets.only(top: AppDesign.space1),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.place_outlined,
+                              size: 13,
+                              color: ds.textTertiary,
+                            ),
+                            SizedBox(width: AppDesign.space1),
+                            Flexible(
+                              child: Text(
+                                controller.shopLocation.value,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.caption.copyWith(
+                                  color: ds.textTertiary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                    Obx(() {
+                      final id = controller.shopId.value;
+                      if (id == null) return const SizedBox.shrink();
+
+                      return Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'vendor_dashboard.storefront.id'.trParams({
+                                'id': id.toString(),
+                              }),
+                              style: context.caption.copyWith(
+                                color: ds.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: controller.copyShopId,
+                            tooltip: 'vendor_dashboard.storefront.copy_id'.tr,
+                            icon: const Icon(Icons.copy_outlined, size: 17),
+                            color: ds.textSecondary,
+                          ),
+                        ],
+                      );
+                    }),
+                    SizedBox(height: AppDesign.space2),
+                    Obx(() => _buildVerificationBadge(context)),
+                  ],
+                ),
+              ),
+            ],
           ),
+          Obx(() {
+            if (controller.shopId.value == null) {
+              return const SizedBox.shrink();
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(top: AppDesign.space4),
+              child: OutlinedButton.icon(
+                onPressed: controller.openShopWeb,
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: Text('vendor_dashboard.storefront.view_web'.tr),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: ds.textPrimary,
+                  side: BorderSide(color: ds.border),
+                  minimumSize: const Size(0, 44),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppDesign.space4,
+                    vertical: AppDesign.space2,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppDesign.radiusMd),
+                  ),
+                ),
+              ),
+            );
+          }),
         ],
       ),
     );
