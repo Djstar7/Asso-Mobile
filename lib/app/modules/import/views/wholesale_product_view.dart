@@ -798,27 +798,7 @@ class _WholesaleProductViewState extends State<WholesaleProductView> {
           ),
         ),
       ),
-      actions: [
-        if (ShareLinks.enabled)
-          Padding(
-            padding: const EdgeInsets.all(AppDesign.space1),
-            child: Material(
-              color: Colors.black.withValues(alpha: 0.35),
-              shape: const CircleBorder(),
-              child: Builder(
-                builder: (buttonContext) => IconButton(
-                  icon: const Icon(Icons.share_rounded, color: Colors.white),
-                  tooltip: 'product.share.action'.tr,
-                  onPressed: () => ShareLinks.shareProduct(
-                    id: widget.product.id,
-                    name: widget.product.name,
-                    origin: ShareLinks.originOf(buttonContext),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+      actions: [_buildProductShareButton()],
       flexibleSpace: _mediaCount == 0
           ? null
           : FlexibleSpaceBar(
@@ -970,6 +950,102 @@ class _WholesaleProductViewState extends State<WholesaleProductView> {
       video.posterUrl ??
       (_images.isNotEmpty ? _images.first : widget.product.image ?? '');
 
+  /// Observer le partage seulement quand la configuration est enregistrée.
+  Widget _whenSharingEnabled(Widget Function() builder) {
+    if (!Get.isRegistered<AppConfigController>()) {
+      return const SizedBox.shrink();
+    }
+    return Obx(() => ShareLinks.enabled ? builder() : const SizedBox.shrink());
+  }
+
+  Widget _buildProductShareButton() => _whenSharingEnabled(
+    () => Padding(
+      padding: const EdgeInsets.all(AppDesign.space1),
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.35),
+        shape: const CircleBorder(),
+        child: Builder(
+          builder: (buttonContext) => IconButton(
+            icon: const Icon(Icons.share_rounded, color: Colors.white),
+            tooltip: 'product.share.action'.tr,
+            onPressed: () => ShareLinks.shareProduct(
+              id: widget.product.id,
+              name: widget.product.name,
+              origin: ShareLinks.originOf(buttonContext),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildShopRow(BuildContext context, WholesaleShop shop) => Row(
+    children: [
+      Expanded(
+        child: Tooltip(
+          message: 'product.view_shop'.tr,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppDesign.radiusMd),
+            onTap: () => Get.toNamed(
+              '/vendor-details',
+              arguments: {'shop_id': shop.id.toString()},
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppDesign.space2),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.storefront_outlined,
+                    color: context.ds.textSecondary,
+                  ),
+                  const SizedBox(width: AppDesign.space2),
+                  Expanded(
+                    child: Text(
+                      shop.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textStyle(
+                        FontSizeType.body2,
+                        fontWeight: FontWeight.w600,
+                        color: context.ds.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (shop.isCertified) ...[
+                    const SizedBox(width: AppDesign.space1),
+                    const Icon(
+                      Icons.verified_rounded,
+                      size: 18,
+                      color: AppDesign.accent,
+                    ),
+                  ],
+                  const SizedBox(width: AppDesign.space1),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: context.ds.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      _whenSharingEnabled(
+        () => Builder(
+          builder: (buttonContext) => IconButton(
+            tooltip: 'vendor_details.share'.tr,
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () => ShareLinks.shareShop(
+              id: shop.id,
+              name: shop.name,
+              origin: ShareLinks.originOf(buttonContext),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
   /// Miniature du bandeau : la vidéo se distingue par un symbole lecture.
   Widget _thumbnail(String value, BoxFit fit) {
     final video = _video;
@@ -1061,6 +1137,10 @@ class _WholesaleProductViewState extends State<WholesaleProductView> {
               color: context.ds.textPrimary,
             ),
           ),
+          if (p.shop != null) ...[
+            const SizedBox(height: AppDesign.space2),
+            _buildShopRow(context, p.shop!),
+          ],
           if (entry != null) ...[
             const SizedBox(height: AppDesign.space2),
             Text.rich(
