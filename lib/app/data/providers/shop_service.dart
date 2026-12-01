@@ -106,7 +106,7 @@ class ShopService {
         AppConstants.vendorShopUrl,
         fields: fields,
         mediaFiles: mediaFiles.isNotEmpty ? mediaFiles : null,
-        method: 'POST',  // Changed from PUT to POST
+        method: 'POST', // Changed from PUT to POST
       );
 
       print('✅ SHOP SERVICE: API call completed');
@@ -154,7 +154,14 @@ class ShopService {
   }
 
   /// Get public shop information by ID
-  static Future<ApiResponse> getPublicShop(String shopId) async {
+  static Future<ApiResponse> getPublicShop(
+    String shopId, {
+    int page = 1,
+    int perPage = 20,
+    String search = '',
+    String sort = 'recent',
+    bool inStockOnly = false,
+  }) async {
     print('');
     print('========================================');
     print('🏪 SHOP SERVICE: Get Public Shop START');
@@ -163,8 +170,17 @@ class ShopService {
     print('  └─ Endpoint: ${AppConstants.publicShopUrl}/$shopId');
 
     try {
-      final response =
-          await ApiProvider.get('${AppConstants.publicShopUrl}/$shopId');
+      final path = Uri(
+        path: '${AppConstants.publicShopUrl}/$shopId',
+        queryParameters: {
+          'page': '$page',
+          'per_page': '$perPage',
+          if (search.trim().isNotEmpty) 'q': search.trim(),
+          'sort': sort,
+          'in_stock': inStockOnly ? '1' : '0',
+        },
+      );
+      final response = await ApiProvider.get(path.toString());
 
       print('✅ SHOP SERVICE: API call completed');
       print('  └─ Success: ${response.success}');
