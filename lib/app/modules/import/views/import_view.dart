@@ -6,6 +6,8 @@ import '../../../data/providers/import_service.dart';
 import '../../../data/providers/currency_service.dart';
 import '../../../data/models/wholesale_models.dart';
 import '../../../core/utils/app_navigation.dart';
+import '../../../core/utils/share_links.dart';
+import '../../../core/controllers/app_config_controller.dart';
 import '../../../core/utils/app_theme_system.dart';
 import 'wholesale_product_view.dart';
 import '../../../core/utils/app_design.dart';
@@ -661,6 +663,11 @@ class _ImportViewState extends State<ImportView> {
                     top: AppDesign.space2,
                     child: VideoDurationPill(label: video.durationLabel),
                   ),
+                Positioned(
+                  right: AppDesign.space1,
+                  bottom: AppDesign.space1,
+                  child: _buildShareButton(p),
+                ),
                 // Drapeau d'origine : dans un mur qui mêle les pays, c'est
                 // l'information qui situe l'article d'un coup d'œil.
                 Positioned(
@@ -743,6 +750,30 @@ class _ImportViewState extends State<ImportView> {
         ),
       ),
     );
+  }
+
+  Widget _buildShareButton(WholesaleProduct product) {
+    if (!Get.isRegistered<AppConfigController>()) {
+      return const SizedBox.shrink();
+    }
+    return Obx(() {
+      if (!ShareLinks.enabled) return const SizedBox.shrink();
+      return Material(
+        color: Colors.black.withValues(alpha: 0.35),
+        shape: const CircleBorder(),
+        child: Builder(
+          builder: (buttonContext) => IconButton(
+            tooltip: 'product.share.action'.tr,
+            icon: const Icon(Icons.share_rounded, color: Colors.white),
+            onPressed: () => ShareLinks.shareProduct(
+              id: product.id,
+              name: product.name,
+              origin: ShareLinks.originOf(buttonContext),
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   // ─────────────────────────── Chargement ───────────────────────────

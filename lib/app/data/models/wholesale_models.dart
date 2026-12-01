@@ -336,7 +336,38 @@ class WholesaleVideo {
   }
 }
 
+/// Boutique publique associée à un article du catalogue ASSO.
+class WholesaleShop {
+  final int id;
+  final String name;
+  final String? logo;
+  final String? locationLabel;
+  final bool isCertified;
+
+  const WholesaleShop({
+    required this.id,
+    required this.name,
+    this.logo,
+    this.locationLabel,
+    this.isCertified = false,
+  });
+
+  static WholesaleShop? fromJson(dynamic value) {
+    if (value is! Map) return null;
+    final id = int.tryParse('${value['id']}');
+    if (id == null || id <= 0) return null;
+    return WholesaleShop(
+      id: id,
+      name: value['name']?.toString() ?? '',
+      logo: value['logo']?.toString(),
+      locationLabel: value['location_label']?.toString(),
+      isCertified: value['is_certified'] == true || value['is_certified'] == 1,
+    );
+  }
+}
+
 class WholesaleProduct {
+  final WholesaleShop? shop;
   final int id;
   final String name;
   final String? description;
@@ -384,6 +415,7 @@ class WholesaleProduct {
   bool get hasDeposit => depositEnabled && depositRate > 0;
 
   const WholesaleProduct({
+    this.shop,
     required this.id,
     required this.name,
     this.description,
@@ -448,6 +480,7 @@ class WholesaleProduct {
   }
 
   factory WholesaleProduct.fromJson(Map<String, dynamic> j) => WholesaleProduct(
+    shop: WholesaleShop.fromJson(j['shop']),
     id: j['id'] as int,
     name: j['name']?.toString() ?? '',
     description: j['description']?.toString(),
