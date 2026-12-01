@@ -128,7 +128,19 @@ class VendorWebShell extends StatelessWidget {
                   minWidth: railWidth,
                   selectedIndex: selected < 0 ? null : selected,
                   labelType: NavigationRailLabelType.all,
-                  indicatorColor: AppDesign.accent.withValues(alpha: 0.15),
+                  indicatorColor: AppDesign.accent,
+                  selectedIconTheme: const IconThemeData(
+                    color: AppDesign.onAccent,
+                  ),
+                  selectedLabelTextStyle: Theme.of(context)
+                      .textTheme
+                      .labelMedium
+                      ?.copyWith(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppDesign.accent
+                            : AppDesign.accentText,
+                        fontWeight: FontWeight.w700,
+                      ),
                   onDestinationSelected: (i) => _open(_destinations[i].route),
                   destinations: [
                     for (final d in _destinations)

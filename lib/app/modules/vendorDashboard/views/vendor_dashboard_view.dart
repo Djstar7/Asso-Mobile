@@ -626,9 +626,7 @@ class VendorDashboardView extends GetView<VendorDashboardController> {
             width: double.infinity,
             height: context.buttonHeight,
             child: ElevatedButton(
-              onPressed: controller.onlineOnly(
-                () => Get.toNamed('/package-subscription'),
-              ),
+              onPressed: controller.onlineOnly(controller.navigateToPackages),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppDesign.accent,
                 foregroundColor: AppDesign.neutral0,
@@ -681,9 +679,7 @@ class VendorDashboardView extends GetView<VendorDashboardController> {
           context,
           'vendor_dashboard.package.my_plan'.tr,
           action: 'vendor_dashboard.package.change'.tr,
-          onAction: controller.onlineOnly(
-            () => Get.toNamed('/package-subscription'),
-          ),
+          onAction: controller.onlineOnly(controller.navigateToPackages),
         ),
         SizedBox(height: AppDesign.space3),
         Container(
