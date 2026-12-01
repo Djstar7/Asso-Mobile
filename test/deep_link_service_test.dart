@@ -182,6 +182,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(Get.currentRoute, Routes.VENDOR_DETAILS);
+    expect(Get.arguments, {'shop_id': '12'});
   });
 
   testWidgets('le lien attend la fin des écrans de mise en route', (
