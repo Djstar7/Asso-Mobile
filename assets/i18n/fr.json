@@ -4375,6 +4375,7 @@
   },
   "vendor_dashboard": {
     "storefront": {
+      "share_shop": "Partager ma boutique",
       "id": "ID boutique : @id",
       "copy_id": "Copier l’ID de la boutique",
       "id_copied": "ID de la boutique copié",

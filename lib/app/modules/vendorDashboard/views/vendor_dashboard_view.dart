@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/utils/app_design.dart';
 import '../../../core/utils/app_theme_system.dart';
 import '../../../core/utils/media_helper.dart';
+import '../../../core/utils/share_links.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../controllers/vendor_dashboard_controller.dart';
 import '../../orderManagement/views/order_management_view.dart';
@@ -236,28 +237,50 @@ class VendorDashboardView extends GetView<VendorDashboardController> {
             ],
           ),
           Obx(() {
-            if (controller.shopId.value == null) {
-              return const SizedBox.shrink();
-            }
+            final id = controller.shopId.value;
+            if (id == null) return const SizedBox.shrink();
+
+            final buttonStyle = OutlinedButton.styleFrom(
+              foregroundColor: ds.textPrimary,
+              side: BorderSide(color: ds.border),
+              minimumSize: const Size(0, 44),
+              padding: EdgeInsets.symmetric(
+                horizontal: AppDesign.space4,
+                vertical: AppDesign.space2,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppDesign.radiusMd),
+              ),
+            );
 
             return Padding(
               padding: EdgeInsets.only(top: AppDesign.space4),
-              child: OutlinedButton.icon(
-                onPressed: controller.openShopWeb,
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                label: Text('vendor_dashboard.storefront.view_web'.tr),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: ds.textPrimary,
-                  side: BorderSide(color: ds.border),
-                  minimumSize: const Size(0, 44),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppDesign.space4,
-                    vertical: AppDesign.space2,
+              child: Wrap(
+                spacing: AppDesign.space2,
+                runSpacing: AppDesign.space2,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: controller.openShopWeb,
+                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    label: Text('vendor_dashboard.storefront.view_web'.tr),
+                    style: buttonStyle,
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppDesign.radiusMd),
-                  ),
-                ),
+                  if (ShareLinks.enabled)
+                    Builder(
+                      builder: (buttonContext) => OutlinedButton.icon(
+                        onPressed: () => ShareLinks.shareShop(
+                          id: id,
+                          name: controller.shopName.value,
+                          origin: ShareLinks.originOf(buttonContext),
+                        ),
+                        icon: const Icon(Icons.share_rounded, size: 18),
+                        label: Text(
+                          'vendor_dashboard.storefront.share_shop'.tr,
+                        ),
+                        style: buttonStyle,
+                      ),
+                    ),
+                ],
               ),
             );
           }),

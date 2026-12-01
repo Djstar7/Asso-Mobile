@@ -4375,6 +4375,7 @@
   },
   "vendor_dashboard": {
     "storefront": {
+      "share_shop": "Share my shop",
       "id": "Shop ID: @id",
       "copy_id": "Copy shop ID",
       "id_copied": "Shop ID copied",
