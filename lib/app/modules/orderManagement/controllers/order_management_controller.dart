@@ -12,6 +12,7 @@ import '../../../data/providers/currency_service.dart';
 import '../../../core/utils/app_theme_system.dart';
 import '../../../core/utils/app_design.dart';
 import '../../../core/utils/app_feedback.dart';
+import '../../../core/values/constants.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../../../core/utils/app_navigation.dart';
@@ -484,6 +485,11 @@ class OrderManagementController extends GetxController {
   /// Ouvre (ou crée) la conversation avec le client, en taguant le premier
   /// produit de la commande, comme le fait le suivi côté client.
   Future<void> openChat(OrderModel order) async {
+    if (AppConstants.isVendorWeb) {
+      AppFeedback.showAppOnly();
+      return;
+    }
+
     final clientId = int.tryParse(order.clientId);
     if (clientId == null || clientId <= 0) {
       AppFeedback.show(

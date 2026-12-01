@@ -6,6 +6,14 @@ import 'app_design.dart';
 
 /// Présentation commune des retours non bloquants des parcours métier.
 class AppFeedback {
+  /// Informe sans quitter la page courante de l'espace vendeur web.
+  static void showAppOnly() {
+    show(
+      'vendor_web.unavailable.title'.tr,
+      'vendor_web.unavailable.message'.tr,
+    );
+  }
+
   const AppFeedback._();
 
   /// Texte d'erreur montrable à l'utilisateur.

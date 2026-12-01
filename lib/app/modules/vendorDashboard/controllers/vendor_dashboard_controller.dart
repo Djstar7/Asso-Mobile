@@ -490,6 +490,14 @@ class VendorDashboardController extends GetxController {
     await Future.wait([checkVerificationStatus(), _fetchBoosts()]);
   }
 
+  void navigateToPackages() {
+    if (AppConstants.isVendorWeb) {
+      AppFeedback.showAppOnly();
+      return;
+    }
+    Get.toNamed('/package-subscription');
+  }
+
   /// Navigate to add product with package check
   void navigateToAddProduct() {
     if (!hasPackage.value) {
@@ -507,7 +515,7 @@ class VendorDashboardController extends GetxController {
               ElevatedButton(
                 onPressed: () {
                   Get.back();
-                  Get.toNamed('/package-subscription');
+                  navigateToPackages();
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppThemeSystem.primaryColor,
