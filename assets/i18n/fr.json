@@ -4374,6 +4374,13 @@
     }
   },
   "vendor_dashboard": {
+    "storefront": {
+      "id": "ID boutique : @id",
+      "copy_id": "Copier l’ID de la boutique",
+      "id_copied": "ID de la boutique copié",
+      "view_web": "Voir ma boutique sur le web",
+      "open_failed": "Impossible d’ouvrir la vitrine. Réessayez."
+    },
     "verification": {
       "pending_message": "Votre demande est en cours de vérification",
       "verified": "Boutique vérifiée",
