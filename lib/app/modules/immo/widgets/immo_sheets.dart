@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../core/utils/app_design.dart';
@@ -823,6 +824,172 @@ class ImmoMonthsStepper extends StatelessWidget {
                 : () => onChanged((current ?? min - 1) + 1),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Nombre de morceaux d'un terrain : saisie directe au clavier (ex. 2000
+/// sur 20 000) et boutons - / + pour les petits ajustements. La valeur reste
+/// entre [min] et [max] ; au-delà de [max], elle est ramenée au maximum.
+class ImmoQuantityInput extends StatefulWidget {
+  const ImmoQuantityInput({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    required this.max,
+    this.min = 1,
+    this.unitLabel,
+  });
+
+  final String label;
+  final int value;
+  final ValueChanged<int> onChanged;
+  final int min;
+  final int max;
+  final String? unitLabel;
+
+  @override
+  State<ImmoQuantityInput> createState() => _ImmoQuantityInputState();
+}
+
+class _ImmoQuantityInputState extends State<ImmoQuantityInput> {
+  late final TextEditingController _controller = TextEditingController(
+    text: '${widget.value}',
+  );
+  final FocusNode _focus = FocusNode();
+  bool _capped = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _commit();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant ImmoQuantityInput old) {
+    super.didUpdateWidget(old);
+    // Valeur changée de l'extérieur (autre lot choisi) : on l'affiche.
+    if (old.value != widget.value &&
+        int.tryParse(_controller.text) != widget.value) {
+      _setText(widget.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _setText(int v) {
+    final text = '$v';
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  void _onTyped(String text) {
+    final n = int.tryParse(text);
+    // Champ vide ou 0 : on attend la fin de la saisie pour corriger.
+    if (n == null || n < widget.min) {
+      if (_capped) setState(() => _capped = false);
+      return;
+    }
+    if (n > widget.max) {
+      _setText(widget.max);
+      setState(() => _capped = true);
+      widget.onChanged(widget.max);
+      return;
+    }
+    if (_capped) setState(() => _capped = false);
+    widget.onChanged(n);
+  }
+
+  void _commit() {
+    final n = int.tryParse(_controller.text);
+    if (n == null || n < widget.min) {
+      _setText(widget.min);
+      widget.onChanged(widget.min);
+    }
+  }
+
+  void _step(int delta) {
+    final current = int.tryParse(_controller.text) ?? widget.value;
+    final next = (current + delta).clamp(widget.min, widget.max);
+    _setText(next);
+    setState(() => _capped = false);
+    widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = int.tryParse(_controller.text) ?? widget.value;
+    final hint = _capped
+        ? 'immo.lots.quantity_capped'.trParams({'max': '${widget.max}'})
+        : 'immo.lots.quantity_hint'.trParams({
+            'min': '${widget.min}',
+            'max': '${widget.max}',
+          });
+
+    return TextField(
+      controller: _controller,
+      focusNode: _focus,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter('${widget.max}'.length + 1),
+      ],
+      onChanged: _onTyped,
+      onSubmitted: (_) => _commit(),
+      style: context.textStyle(
+        FontSizeType.subtitle1,
+        color: context.ds.textPrimary,
+      ),
+      decoration: InputDecoration(
+        labelText: widget.label,
+        helperText: hint,
+        helperStyle: context.textStyle(
+          FontSizeType.caption,
+          color: _capped ? AppDesign.warning : context.ds.textSecondary,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppDesign.radiusSm),
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(
+          AppDesign.space3,
+          AppDesign.space2,
+          AppDesign.space1,
+          AppDesign.space2,
+        ),
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.unitLabel ?? 'immo.lots.quantity_unit'.tr,
+              style: context.textStyle(
+                FontSizeType.body2,
+                color: context.ds.textSecondary,
+              ),
+            ),
+            const SizedBox(width: AppDesign.space2),
+            IconButton.outlined(
+              icon: const Icon(Icons.remove_rounded),
+              onPressed: current <= widget.min ? null : () => _step(-1),
+            ),
+            IconButton.outlined(
+              icon: const Icon(Icons.add_rounded),
+              onPressed: current >= widget.max ? null : () => _step(1),
+            ),
+            const SizedBox(width: AppDesign.space1),
+          ],
+        ),
       ),
     );
   }
