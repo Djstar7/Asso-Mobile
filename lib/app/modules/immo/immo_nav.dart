@@ -57,6 +57,9 @@ class ImmoNav {
     await _navigator?.pushNamed<Object?>(route, arguments: arguments);
   }
 
+  /// La rubrique est ouverte (son navigateur est monté).
+  static bool get isMounted => _navigator != null;
+
   static bool get canPop => _navigator?.canPop() ?? false;
 
   static Future<bool> maybePop() async => await _navigator?.maybePop() ?? false;

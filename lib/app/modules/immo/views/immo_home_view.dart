@@ -5,6 +5,7 @@ import '../../../core/utils/app_design.dart';
 import '../../../core/utils/app_theme_system.dart';
 import '../../../core/utils/auth_guard.dart';
 import '../../../core/widgets/app_ui.dart';
+import '../../../core/widgets/promo_widgets.dart';
 import '../../../data/models/real_estate_models.dart';
 import '../../landlord/views/landlord_dashboard_view.dart';
 import '../controllers/immo_home_controller.dart';
@@ -38,6 +39,8 @@ class _ImmoHomeViewState extends State<ImmoHomeView> {
     Get.delete<ImmoHomeController>();
     super.dispose();
   }
+
+  static const _promoEvery = 4;
 
   // Le favori posé sur la fiche revient à la carte par ImmoActions.
   void _openListing(RealEstateListing listing) =>
@@ -75,11 +78,22 @@ class _ImmoHomeViewState extends State<ImmoHomeView> {
       ),
       body: RefreshIndicator(
         color: AppDesign.accent,
-        onRefresh: c.load,
+        onRefresh: () => Future.wait([c.load(), c.loadPromos()]),
         child: CustomScrollView(
           controller: c.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
+            // Publicités de la rubrique, au-dessus des filtres.
+            SliverToBoxAdapter(
+              child: Obx(
+                () => c.promoTop.isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: AppDesign.space3),
+                        child: PromoCarousel(banners: c.promoTop.toList()),
+                      ),
+              ),
+            ),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(gutter, AppDesign.space3, gutter, 0),
               sliver: SliverList.list(
@@ -179,8 +193,20 @@ class _ImmoHomeViewState extends State<ImmoHomeView> {
                 padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 96),
                 sliver: SliverList.separated(
                   itemCount: c.items.length + (c.isLoadingMore.value ? 1 : 0),
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppDesign.space4),
+                  // Une publicité toutes les [_promoEvery] annonces.
+                  separatorBuilder: (_, i) {
+                    final promos = c.promoFeed;
+                    if (promos.isEmpty || (i + 1) % _promoEvery != 0) {
+                      return const SizedBox(height: AppDesign.space4);
+                    }
+                    final slot = (i + 1) ~/ _promoEvery - 1;
+                    return PromoFeedCard(
+                      banner: promos[slot % promos.length],
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppDesign.space4,
+                      ),
+                    );
+                  },
                   itemBuilder: (context, i) {
                     if (i >= c.items.length) {
                       return const Center(

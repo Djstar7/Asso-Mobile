@@ -15,6 +15,10 @@ import '../../../data/providers/api_provider.dart';
 import '../../../data/providers/auth_service.dart';
 import '../../../data/providers/storage_service.dart';
 import '../../../data/services/firebase_messaging_service.dart';
+import '../../../core/widgets/promo_widgets.dart';
+import '../../../data/models/promo_banner.dart';
+import '../../../data/services/deep_link_service.dart';
+import '../../../data/services/promo_service.dart';
 import '../../../routes/app_pages.dart';
 import '../../../core/base/safe_controller_mixin.dart';
 
@@ -62,6 +66,11 @@ class HomeController extends GetxController
   final PageController bannerController = PageController();
   final RxInt currentBannerIndex = 0.obs;
   final RxList<Map<String, dynamic>> banners = <Map<String, dynamic>>[].obs;
+
+  // Publicités gérées depuis l'admin (affiche ou vidéo).
+  final RxList<PromoBanner> promoCarousel = <PromoBanner>[].obs;
+  final RxList<PromoBanner> promoFeed = <PromoBanner>[].obs;
+  bool _promoPopupChecked = false;
 
   // Categories
   final RxList<Map<String, dynamic>> apiCategories =
@@ -328,6 +337,7 @@ class HomeController extends GetxController
       // Marquer le chargement initial comme terminé
       isInitialLoading.value = false;
     }
+    unawaited(_maybeShowPromoPopup());
   }
 
   /// Load user preferences from backend
@@ -656,20 +666,30 @@ class HomeController extends GetxController
     }
   }
 
+  /// Publicités du carrousel et du fil. Sans publicité en cours, le
+  /// carrousel garde ses visuels de bienvenue (fallbackBanners).
   Future<void> _loadBanners() async {
-    try {
-      final response = await ProductService.getBanners();
-      if (response.success && response.data != null) {
-        final bannerList = response.data!['banners'] as List? ?? [];
-        currentBannerIndex.value = 0;
-        if (bannerController.hasClients) bannerController.jumpToPage(0);
-        banners.value = bannerList
-            .map((b) => Map<String, dynamic>.from(b))
-            .toList();
-      }
-    } catch (e) {
-      // Use fallback banners
+    final results = await Future.wait([
+      PromoService.fetch(PromoPlacement.homeCarousel),
+      PromoService.fetch(PromoPlacement.homeFeed),
+    ]);
+    if (_isDisposed) return;
+    promoCarousel.assignAll(results[0]);
+    promoFeed.assignAll(results[1]);
+  }
+
+  /// Pop-up publicitaire, une fois à l'ouverture de l'accueil. Un lien
+  /// ouvert depuis l'extérieur passe avant : pas de pop-up par-dessus.
+  Future<void> _maybeShowPromoPopup() async {
+    if (_promoPopupChecked || _isDisposed) return;
+    _promoPopupChecked = true;
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    if (_isDisposed) return;
+    if (Get.isRegistered<DeepLinkService>() &&
+        Get.find<DeepLinkService>().hasPendingLink) {
+      return;
     }
+    await PromoPopup.showIfAny();
   }
 
   /// Ouvre la rubrique Immobilier dans le corps de l'accueil.

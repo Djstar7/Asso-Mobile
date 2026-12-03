@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/utils/auth_guard.dart';
+import '../../../data/models/promo_banner.dart';
 import '../../../data/models/real_estate_models.dart';
+import '../../../data/services/promo_service.dart';
 import '../../../data/providers/real_estate_service.dart';
 
 /// Tri de la liste, dans l'ordre du menu « Trier par ».
@@ -164,6 +166,10 @@ class ImmoHomeController extends GetxController {
   final Rxn<RealEstateCriteria> criteria = Rxn<RealEstateCriteria>();
   final RxList<String> cities = <String>[].obs;
 
+  /// Publicités de la rubrique (admin) : carrousel du haut et bandeaux de la liste.
+  final RxList<PromoBanner> promoTop = <PromoBanner>[].obs;
+  final RxList<PromoBanner> promoFeed = <PromoBanner>[].obs;
+
   final TextEditingController searchController = TextEditingController();
   final ScrollController scrollController = ScrollController();
 
@@ -181,6 +187,17 @@ class ImmoHomeController extends GetxController {
     scrollController.addListener(_onScroll);
     load();
     _loadSideData();
+    loadPromos();
+  }
+
+  Future<void> loadPromos() async {
+    final results = await Future.wait([
+      PromoService.fetch(PromoPlacement.immoTop),
+      PromoService.fetch(PromoPlacement.immoFeed),
+    ]);
+    if (isClosed) return;
+    promoTop.assignAll(results[0]);
+    promoFeed.assignAll(results[1]);
   }
 
   @override
