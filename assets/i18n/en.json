@@ -5577,5 +5577,10 @@
       "statistics": "Statistics",
       "sign_out": "Sign out"
     }
+  },
+  "promo": {
+    "sponsored": "Ad",
+    "discover": "Discover",
+    "close": "Close"
   }
 }

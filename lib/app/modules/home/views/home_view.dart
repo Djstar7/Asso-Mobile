@@ -10,6 +10,7 @@ import '../../../core/utils/app_theme_system.dart';
 import '../../../core/widgets/app_network_image.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../../../core/widgets/asso_ads_banner.dart';
+import '../../../core/widgets/promo_widgets.dart';
 import '../../../core/widgets/product_card.dart';
 import '../../../core/utils/auth_guard.dart';
 import '../../../core/values/constants.dart';
@@ -1024,7 +1025,19 @@ class HomeItemView extends GetView<HomeController> {
           controller: controller.feedScrollController,
           slivers: [
             // Carousel de bannières
-            SliverToBoxAdapter(child: _buildBannerCarousel(context)),
+            // Publicités de l'admin s'il y en a, sinon visuels de bienvenue.
+            SliverToBoxAdapter(
+              child: controller.promoCarousel.isNotEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppDesign.space4,
+                      ),
+                      child: PromoCarousel(
+                        banners: controller.promoCarousel.toList(),
+                      ),
+                    )
+                  : _buildBannerCarousel(context),
+            ),
 
             // DIASPO EXCHANGE Promo Card
             SliverToBoxAdapter(child: _buildQuickAccess(context)),
@@ -2003,7 +2016,24 @@ class HomeItemView extends GetView<HomeController> {
       );
       // Pas de bloc après la dernière tranche : c'est la fin du fil.
       if (start + _feedChunk < products.length) {
-        final interlude = _buildFeedInterlude(context, start ~/ _feedChunk);
+        final slot = start ~/ _feedChunk;
+        // Publicités du fil : une tranche sur deux, en commençant par la
+        // première ; les blocs maison gardent les autres.
+        final promos = controller.promoFeed;
+        if (promos.isNotEmpty && slot.isEven) {
+          slivers.add(
+            SliverToBoxAdapter(
+              child: PromoFeedCard(
+                banner: promos[(slot ~/ 2) % promos.length],
+              ),
+            ),
+          );
+          continue;
+        }
+        final interlude = _buildFeedInterlude(
+          context,
+          promos.isNotEmpty ? slot ~/ 2 : slot,
+        );
         if (interlude != null) {
           slivers.add(
             SliverToBoxAdapter(

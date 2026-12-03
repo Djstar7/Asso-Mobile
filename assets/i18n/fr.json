@@ -5577,5 +5577,10 @@
       "statistics": "Statistiques",
       "sign_out": "Quitter"
     }
+  },
+  "promo": {
+    "sponsored": "Publicité",
+    "discover": "Découvrir",
+    "close": "Fermer"
   }
 }
