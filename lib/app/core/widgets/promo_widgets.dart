@@ -257,7 +257,7 @@ class PromoCta extends StatelessWidget {
         children: [
           Flexible(
             child: Text(
-              banner.ctaLabel ?? 'promo.discover'.tr,
+              banner.ctaLabel ?? banner.defaultCtaKey.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.textStyle(
@@ -371,9 +371,7 @@ class _PromoCarouselState extends State<PromoCarousel> {
                   width: i == _index ? 18 : 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: i == _index
-                        ? AppDesign.accent
-                        : context.ds.border,
+                    color: i == _index ? AppDesign.accent : context.ds.border,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -506,7 +504,8 @@ class PromoFeedCard extends StatelessWidget {
     final hasText = banner.title != null || banner.subtitle != null;
 
     return Padding(
-      padding: padding ??
+      padding:
+          padding ??
           EdgeInsets.symmetric(
             horizontal: AppDesign.gutter(context),
             vertical: AppDesign.space3,
@@ -702,7 +701,7 @@ class PromoPopup extends StatelessWidget {
                             child: FilledButton(
                               onPressed: openTarget,
                               child: Text(
-                                banner.ctaLabel ?? 'promo.discover'.tr,
+                                banner.ctaLabel ?? banner.defaultCtaKey.tr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
