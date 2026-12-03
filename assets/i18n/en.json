@@ -4888,7 +4888,9 @@
       "mode_single": "By plot",
       "mode_whole": "Whole land",
       "quantity": "Number of plots",
-      "quantity_unit": "plot(s)"
+      "quantity_unit": "plot(s)",
+      "quantity_hint": "Type a number between @min and @max",
+      "quantity_capped": "Only @max plots available"
     },
     "title": "Real estate",
     "feature": {

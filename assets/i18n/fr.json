@@ -4888,7 +4888,9 @@
       "mode_single": "Au morceau",
       "mode_whole": "Tout le terrain",
       "quantity": "Nombre de morceaux",
-      "quantity_unit": "morceau(x)"
+      "quantity_unit": "morceau(x)",
+      "quantity_hint": "Tapez un nombre entre @min et @max",
+      "quantity_capped": "Seulement @max morceaux disponibles"
     },
     "title": "Immobilier",
     "feature": {

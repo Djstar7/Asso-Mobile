@@ -1272,7 +1272,8 @@ class _UnitCard extends StatelessWidget {
           ],
           if (listing.isLand && selected && !sold && onQuantity != null) ...[
             const SizedBox(height: AppDesign.space3),
-            ImmoMonthsStepper(
+            ImmoQuantityInput(
+              key: ValueKey('lot-quantity-${unit.id}'),
               label: 'immo.lots.quantity'.tr,
               unitLabel: 'immo.lots.quantity_unit'.tr,
               value: quantity,
