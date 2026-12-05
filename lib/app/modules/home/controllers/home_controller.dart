@@ -425,61 +425,47 @@ class HomeController extends GetxController
     }
   }
 
-  /// Order categories: preferred first, then others
+  /// Ordre de la rangée : catégories mises en tête par l'admin (ordre de l'API),
+  /// puis les préférences de l'utilisateur, puis les autres.
   void _orderCategoriesByPreferences() {
     categories.clear();
     categories.add('Tous');
 
-    if (userPreferredCategorySlugs.isEmpty) {
-      // No preferences - show all categories in order
-      for (var cat in apiCategories) {
-        categories.add(cat['name'] ?? '');
+    final pinnedCats = <Map<String, dynamic>>[];
+    final preferredCats = <Map<String, dynamic>>[];
+    final otherCats = <Map<String, dynamic>>[];
+
+    for (var cat in apiCategories) {
+      final catSlug = cat['slug']?.toString() ?? '';
+      if (cat['home_position'] != null) {
+        pinnedCats.add(cat);
+      } else if (catSlug.isNotEmpty &&
+          userPreferredCategorySlugs.contains(catSlug)) {
+        preferredCats.add(cat);
+      } else {
+        otherCats.add(cat);
       }
-      developer.log(
-        'No preferences - showing all ${apiCategories.length} categories',
-        name: 'HomeController',
-      );
-    } else {
-      // Add preferred categories first
-      final preferredCats = <Map<String, dynamic>>[];
-      final otherCats = <Map<String, dynamic>>[];
-
-      for (var cat in apiCategories) {
-        final catSlug = cat['slug']?.toString() ?? '';
-        if (catSlug.isNotEmpty &&
-            userPreferredCategorySlugs.contains(catSlug)) {
-          preferredCats.add(cat);
-        } else {
-          otherCats.add(cat);
-        }
-      }
-
-      // Sort preferred categories by user's preference order
-      preferredCats.sort((a, b) {
-        final aIndex = userPreferredCategorySlugs.indexOf(
-          a['slug']?.toString() ?? '',
-        );
-        final bIndex = userPreferredCategorySlugs.indexOf(
-          b['slug']?.toString() ?? '',
-        );
-        return aIndex.compareTo(bIndex);
-      });
-
-      // Add preferred categories
-      for (var cat in preferredCats) {
-        categories.add(cat['name'] ?? '');
-      }
-
-      // Add remaining categories
-      for (var cat in otherCats) {
-        categories.add(cat['name'] ?? '');
-      }
-
-      developer.log(
-        'Categories ordered: ${preferredCats.length} preferred, ${otherCats.length} others',
-        name: 'HomeController',
-      );
     }
+
+    // Préférences dans l'ordre choisi par l'utilisateur.
+    preferredCats.sort((a, b) {
+      final aIndex = userPreferredCategorySlugs.indexOf(
+        a['slug']?.toString() ?? '',
+      );
+      final bIndex = userPreferredCategorySlugs.indexOf(
+        b['slug']?.toString() ?? '',
+      );
+      return aIndex.compareTo(bIndex);
+    });
+
+    for (var cat in [...pinnedCats, ...preferredCats, ...otherCats]) {
+      categories.add(cat['name'] ?? '');
+    }
+
+    developer.log(
+      'Categories ordered: ${pinnedCats.length} pinned, ${preferredCats.length} preferred, ${otherCats.length} others',
+      name: 'HomeController',
+    );
   }
 
   /// Charge la première page du fil (catalogue entier ou catégorie choisie).
