@@ -39,7 +39,7 @@ class PromoBanner {
 
   final bool showPopup;
 
-  /// none, product, shop, immo_home, immo_listing, immo_cabinet, url.
+  /// none, product, shop, immo_home, diaspo_home, immo_listing, immo_cabinet, url.
   final String targetType;
   final int? targetId;
   final String? link;
@@ -53,13 +53,14 @@ class PromoBanner {
     'product' => 'promo.order',
     'immo_listing' => 'promo.see_listing',
     'immo_home' => 'promo.see_real_estate',
+    'diaspo_home' => 'promo.see_diaspo',
     _ => 'promo.discover',
   };
 
   bool get hasTarget => switch (targetType) {
     'product' || 'shop' || 'immo_listing' || 'immo_cabinet' => targetId != null,
     'url' => link != null && link!.isNotEmpty,
-    'immo_home' => true,
+    'immo_home' || 'diaspo_home' => true,
     _ => false,
   };
 

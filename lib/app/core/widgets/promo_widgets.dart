@@ -277,7 +277,8 @@ class PromoCta extends StatelessWidget {
 
 /// Carrousel de publicités plein largeur, en 16/9 : titre et bouton sur le
 /// visuel. Une vidéo va au bout avant de passer à la suivante ; une affiche
-/// reste [imageDuration].
+/// reste [imageDuration]. Le défilement s'arrête tant que la souris est sur
+/// la pub ou que le doigt reste appuyé, et reprend ensuite.
 class PromoCarousel extends StatefulWidget {
   const PromoCarousel({
     super.key,
@@ -296,6 +297,14 @@ class _PromoCarouselState extends State<PromoCarousel> {
   final PageController _pages = PageController();
   Timer? _timer;
   int _index = 0;
+
+  // Pause : souris sur la pub (web, ordinateur) ou doigt appuyé.
+  bool _hovered = false;
+  int _pointersDown = 0;
+  // Vidéo terminée pendant la pause : on passe à la suite à la reprise.
+  bool _endedWhilePaused = false;
+
+  bool get _paused => _hovered || _pointersDown > 0;
 
   @override
   void initState() {
@@ -319,10 +328,34 @@ class _PromoCarouselState extends State<PromoCarousel> {
 
   void _schedule() {
     _timer?.cancel();
-    if (widget.banners.length < 2) return;
+    if (widget.banners.length < 2 || _paused) return;
     // Une vidéo décide elle-même de la suite (onEnded).
     if (widget.banners[_index].isVideo) return;
     _timer = Timer(widget.imageDuration, _next);
+  }
+
+  void _setPause({bool? hovered, int pointerDelta = 0}) {
+    final wasPaused = _paused;
+    if (hovered != null) _hovered = hovered;
+    _pointersDown = (_pointersDown + pointerDelta).clamp(0, 10);
+    if (_paused == wasPaused) return;
+    if (_paused) {
+      _timer?.cancel();
+    } else if (_endedWhilePaused) {
+      _endedWhilePaused = false;
+      _next();
+    } else {
+      // L'affiche repart pour une durée pleine : on a le temps de la relire.
+      _schedule();
+    }
+  }
+
+  void _onVideoEnded() {
+    if (_paused) {
+      _endedWhilePaused = true;
+    } else {
+      _next();
+    }
   }
 
   void _next() {
@@ -342,20 +375,30 @@ class _PromoCarouselState extends State<PromoCarousel> {
 
     return Column(
       children: [
-        AspectRatio(
-          aspectRatio: 16 / 9,
-          child: PageView.builder(
-            controller: _pages,
-            itemCount: banners.length,
-            onPageChanged: (i) {
-              setState(() => _index = i);
-              _schedule();
-            },
-            itemBuilder: (context, i) => PromoSlide(
-              banner: banners[i],
-              active: i == _index,
-              loop: banners.length < 2,
-              onEnded: _next,
+        MouseRegion(
+          onEnter: (_) => _setPause(hovered: true),
+          onExit: (_) => _setPause(hovered: false),
+          child: Listener(
+            onPointerDown: (_) => _setPause(pointerDelta: 1),
+            onPointerUp: (_) => _setPause(pointerDelta: -1),
+            onPointerCancel: (_) => _setPause(pointerDelta: -1),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: banners.length,
+                onPageChanged: (i) {
+                  _endedWhilePaused = false;
+                  setState(() => _index = i);
+                  _schedule();
+                },
+                itemBuilder: (context, i) => PromoSlide(
+                  banner: banners[i],
+                  active: i == _index,
+                  loop: banners.length < 2,
+                  onEnded: _onVideoEnded,
+                ),
+              ),
             ),
           ),
         ),

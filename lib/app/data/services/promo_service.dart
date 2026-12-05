@@ -5,9 +5,11 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/auth_guard.dart';
 import '../../core/values/constants.dart';
 import '../../modules/home/controllers/home_controller.dart';
 import '../../modules/immo/immo_nav.dart';
+import '../../routes/app_pages.dart';
 import '../models/promo_banner.dart';
 import '../providers/api_provider.dart';
 import 'deep_link_service.dart';
@@ -106,6 +108,8 @@ class PromoService {
         await _deepLink(AppConstants.shopUrl(id!));
       case 'immo_home':
         _openImmoHome();
+      case 'diaspo_home':
+        _openDiaspoHome();
       case 'immo_listing':
         _openImmo(ImmoNav.listing, id!);
       case 'immo_cabinet':
@@ -133,6 +137,20 @@ class PromoService {
     if (Get.isRegistered<HomeController>()) {
       Get.find<HomeController>().openRealEstate();
     }
+  }
+
+  /// Ouvre l'accueil Diaspo, comme le raccourci de l'accueil : un visiteur
+  /// non connecté est invité à se connecter. Déjà sur Diaspo : rien à faire.
+  static void _openDiaspoHome() {
+    if (Get.currentRoute == Routes.DIASPO) return;
+    final context = Get.context;
+    if (context == null) return;
+    AuthGuard.navigateIfAuthenticated(
+      context,
+      Routes.DIASPO,
+      featureName: 'home.feature.diaspora_mode'.tr,
+      useDialog: true,
+    );
   }
 
   /// Dans la rubrique déjà ouverte, la fiche s'empile ; sinon la rubrique

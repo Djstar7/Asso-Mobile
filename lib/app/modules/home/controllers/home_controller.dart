@@ -64,6 +64,9 @@ class HomeController extends GetxController
 
   // Banner
   final PageController bannerController = PageController();
+  // Visuels de bienvenue figés tant que la souris est dessus ou le doigt appuyé.
+  bool bannerHovered = false;
+  int bannerPointersDown = 0;
   final RxInt currentBannerIndex = 0.obs;
   final RxList<Map<String, dynamic>> banners = <Map<String, dynamic>>[].obs;
 
@@ -775,7 +778,8 @@ class HomeController extends GetxController
       final totalBanners = banners.isNotEmpty
           ? banners.length
           : fallbackBanners.length;
-      if (totalBanners > 0 && bannerController.hasClients) {
+      final paused = bannerHovered || bannerPointersDown > 0;
+      if (!paused && totalBanners > 0 && bannerController.hasClients) {
         int nextPage = (currentBannerIndex.value + 1) % totalBanners;
         safeAnimateToPage(
           bannerController,
