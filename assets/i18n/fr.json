@@ -5583,6 +5583,10 @@
   "promo": {
     "sponsored": "Publicité",
     "discover": "Découvrir",
+    "order": "Commander",
+    "see_listing": "Voir l’annonce",
+    "see_real_estate": "Voir l’immobilier",
+    "see_diaspo": "Voir Diaspo",
     "close": "Fermer"
   }
 }

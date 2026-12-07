@@ -5,9 +5,11 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/auth_guard.dart';
 import '../../core/values/constants.dart';
 import '../../modules/home/controllers/home_controller.dart';
 import '../../modules/immo/immo_nav.dart';
+import '../../routes/app_pages.dart';
 import '../models/promo_banner.dart';
 import '../providers/api_provider.dart';
 import 'deep_link_service.dart';
@@ -68,9 +70,11 @@ class PromoService {
   /// Une pop-up ne revient pas avant le lendemain.
   static void markPopupSeen(int id) {
     final today = _today();
-    final seen = Map<String, dynamic>.from(
-      _storage.read<Map>(_popupSeenKey) ?? const {},
-    )..removeWhere((_, day) => day != today); // les jours passés ne servent plus
+    final seen =
+        Map<String, dynamic>.from(_storage.read<Map>(_popupSeenKey) ?? const {})
+          ..removeWhere(
+            (_, day) => day != today,
+          ); // les jours passés ne servent plus
     seen['$id'] = today;
     _storage.write(_popupSeenKey, seen);
   }
@@ -102,6 +106,10 @@ class PromoService {
         await _deepLink(AppConstants.productUrl(id!));
       case 'shop':
         await _deepLink(AppConstants.shopUrl(id!));
+      case 'immo_home':
+        _openImmoHome();
+      case 'diaspo_home':
+        _openDiaspoHome();
       case 'immo_listing':
         _openImmo(ImmoNav.listing, id!);
       case 'immo_cabinet':
@@ -121,6 +129,28 @@ class PromoService {
   static Future<void> _deepLink(String url) async {
     if (!Get.isRegistered<DeepLinkService>()) return;
     await Get.find<DeepLinkService>().handleExternal(Uri.parse(url));
+  }
+
+  /// Ouvre la rubrique Immobilier sur son accueil (déjà ouverte : rien à faire).
+  static void _openImmoHome() {
+    if (ImmoNav.isMounted) return;
+    if (Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().openRealEstate();
+    }
+  }
+
+  /// Ouvre l'accueil Diaspo, comme le raccourci de l'accueil : un visiteur
+  /// non connecté est invité à se connecter. Déjà sur Diaspo : rien à faire.
+  static void _openDiaspoHome() {
+    if (Get.currentRoute == Routes.DIASPO) return;
+    final context = Get.context;
+    if (context == null) return;
+    AuthGuard.navigateIfAuthenticated(
+      context,
+      Routes.DIASPO,
+      featureName: 'home.feature.diaspora_mode'.tr,
+      useDialog: true,
+    );
   }
 
   /// Dans la rubrique déjà ouverte, la fiche s'empile ; sinon la rubrique

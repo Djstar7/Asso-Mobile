@@ -39,7 +39,7 @@ class PromoBanner {
 
   final bool showPopup;
 
-  /// none, product, shop, immo_listing, immo_cabinet, url.
+  /// none, product, shop, immo_home, diaspo_home, immo_listing, immo_cabinet, url.
   final String targetType;
   final int? targetId;
   final String? link;
@@ -47,9 +47,20 @@ class PromoBanner {
 
   bool get isVideo => videoUrl != null && videoUrl!.isNotEmpty;
 
+  /// Clé du texte du bouton quand l'admin n'en a pas saisi : la pub d'un
+  /// produit invite à le commander, celle d'une annonce à la voir.
+  String get defaultCtaKey => switch (targetType) {
+    'product' => 'promo.order',
+    'immo_listing' => 'promo.see_listing',
+    'immo_home' => 'promo.see_real_estate',
+    'diaspo_home' => 'promo.see_diaspo',
+    _ => 'promo.discover',
+  };
+
   bool get hasTarget => switch (targetType) {
     'product' || 'shop' || 'immo_listing' || 'immo_cabinet' => targetId != null,
     'url' => link != null && link!.isNotEmpty,
+    'immo_home' || 'diaspo_home' => true,
     _ => false,
   };
 

@@ -1478,134 +1478,154 @@ class HomeItemView extends GetView<HomeController> {
       child: Column(
         children: [
           Expanded(
-            child: PageView.builder(
-              controller: controller.bannerController,
-              itemCount: bannerCount,
-              onPageChanged: (index) {
-                controller.currentBannerIndex.value = index;
-              },
-              itemBuilder: (context, index) {
-                final data = bannerData[index % bannerData.length];
+            child: MouseRegion(
+              onEnter: (_) => controller.bannerHovered = true,
+              onExit: (_) => controller.bannerHovered = false,
+              child: Listener(
+                onPointerDown: (_) => controller.bannerPointersDown++,
+                onPointerUp: (_) => controller.bannerPointersDown =
+                    (controller.bannerPointersDown - 1).clamp(0, 10),
+                onPointerCancel: (_) => controller.bannerPointersDown =
+                    (controller.bannerPointersDown - 1).clamp(0, 10),
+                child: PageView.builder(
+                  controller: controller.bannerController,
+                  itemCount: bannerCount,
+                  onPageChanged: (index) {
+                    controller.currentBannerIndex.value = index;
+                  },
+                  itemBuilder: (context, index) {
+                    final data = bannerData[index % bannerData.length];
 
-                final apiBanner = controller.banners.isNotEmpty
-                    ? controller.banners[index]
-                    : null;
-                final title = apiBanner?['title']?.toString() ?? data['title']!;
-                final subtitle =
-                    apiBanner?['subtitle']?.toString() ?? data['subtitle']!;
+                    final apiBanner = controller.banners.isNotEmpty
+                        ? controller.banners[index]
+                        : null;
+                    final title =
+                        apiBanner?['title']?.toString() ?? data['title']!;
+                    final subtitle =
+                        apiBanner?['subtitle']?.toString() ?? data['subtitle']!;
 
-                return Padding(
-                  padding: EdgeInsets.symmetric(horizontal: context.ds.gutter),
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppDesign.radiusLg),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      // La bannière entière est cliquable, pas seulement le
-                      // bouton : c'est la cible la plus large de l'écran, et
-                      // le « Découvrir » n'était qu'un décor sans action.
-                      onTap: controller.goToSearchTab,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          _buildBannerImage(context, index),
+                    return Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.ds.gutter,
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppDesign.radiusLg),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          // La bannière entière est cliquable, pas seulement le
+                          // bouton : c'est la cible la plus large de l'écran, et
+                          // le « Découvrir » n'était qu'un décor sans action.
+                          onTap: controller.goToSearchTab,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              _buildBannerImage(context, index),
 
-                          // Voile sombre, plus haut et plus dense que le
-                          // précédent : le sous-titre se perdait sur les
-                          // photos claires.
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.transparent,
-                                  AppDesign.neutral900.withValues(alpha: 0.35),
-                                  AppDesign.neutral900.withValues(alpha: 0.85),
-                                ],
-                                stops: const [0.25, 0.6, 1.0],
+                              // Voile sombre, plus haut et plus dense que le
+                              // précédent : le sous-titre se perdait sur les
+                              // photos claires.
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      AppDesign.neutral900.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                      AppDesign.neutral900.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                    ],
+                                    stops: const [0.25, 0.6, 1.0],
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
 
-                          Positioned(
-                            left: AppDesign.space5,
-                            right: AppDesign.space5,
-                            bottom: AppDesign.space5,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.textStyle(
-                                    FontSizeType.h4,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                SizedBox(height: AppDesign.space1 + 2),
-                                // Le sous-titre existait dans les données mais
-                                // n'était jamais rendu : la bannière ne disait
-                                // que « Bienvenue sur Asso ».
-                                Text(
-                                  subtitle,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.textStyle(
-                                    FontSizeType.caption,
-                                    color: Colors.white.withValues(alpha: 0.92),
-                                    height: 1.4,
-                                  ),
-                                ),
-                                SizedBox(height: AppDesign.space4),
-                                Row(
+                              Positioned(
+                                left: AppDesign.space5,
+                                right: AppDesign.space5,
+                                bottom: AppDesign.space5,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: AppDesign.space4,
-                                        vertical: AppDesign.space2 + 2,
-                                      ),
-                                      decoration: BoxDecoration(
+                                    Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.textStyle(
+                                        FontSizeType.h4,
+                                        fontWeight: FontWeight.w700,
                                         color: Colors.white,
-                                        borderRadius: BorderRadius.circular(
-                                          AppDesign.radiusPill,
-                                        ),
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            'home.banner.discover'.tr,
-                                            style: context.textStyle(
-                                              FontSizeType.caption,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppDesign.neutral900,
+                                    ),
+                                    SizedBox(height: AppDesign.space1 + 2),
+                                    // Le sous-titre existait dans les données mais
+                                    // n'était jamais rendu : la bannière ne disait
+                                    // que « Bienvenue sur Asso ».
+                                    Text(
+                                      subtitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.textStyle(
+                                        FontSizeType.caption,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.92,
+                                        ),
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                    SizedBox(height: AppDesign.space4),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: AppDesign.space4,
+                                            vertical: AppDesign.space2 + 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              AppDesign.radiusPill,
                                             ),
                                           ),
-                                          SizedBox(width: AppDesign.space1),
-                                          const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 15,
-                                            color: AppDesign.neutral900,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                'home.banner.discover'.tr,
+                                                style: context.textStyle(
+                                                  FontSizeType.caption,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppDesign.neutral900,
+                                                ),
+                                              ),
+                                              SizedBox(width: AppDesign.space1),
+                                              const Icon(
+                                                Icons.arrow_forward_rounded,
+                                                size: 15,
+                                                color: AppDesign.neutral900,
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                );
-              },
+                    );
+                  },
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -1839,11 +1859,11 @@ class HomeItemView extends GetView<HomeController> {
       onTap: openCount > 0
           ? controller.onSeeAllPasscolis
           : () => AuthGuard.navigateIfAuthenticated(
-                context,
-                Routes.DIASPO,
-                featureName: 'home.feature.diaspora_mode'.tr,
-                useDialog: true,
-              ),
+              context,
+              Routes.DIASPO,
+              featureName: 'home.feature.diaspora_mode'.tr,
+              useDialog: true,
+            ),
     );
   }
 
@@ -2023,9 +2043,7 @@ class HomeItemView extends GetView<HomeController> {
         if (promos.isNotEmpty && slot.isEven) {
           slivers.add(
             SliverToBoxAdapter(
-              child: PromoFeedCard(
-                banner: promos[(slot ~/ 2) % promos.length],
-              ),
+              child: PromoFeedCard(banner: promos[(slot ~/ 2) % promos.length]),
             ),
           );
           continue;
@@ -2224,9 +2242,11 @@ class _PasscolisBannerState extends State<_PasscolisBanner>
                               widget.openCount == 0
                                   ? 'home.diaspo.no_trip'.tr
                                   : (widget.openCount > 1
-                                          ? 'home.diaspo.open_trips_other'
-                                          : 'home.diaspo.open_trips_one')
-                                      .trParams({'count': '${widget.openCount}'}),
+                                            ? 'home.diaspo.open_trips_other'
+                                            : 'home.diaspo.open_trips_one')
+                                        .trParams({
+                                          'count': '${widget.openCount}',
+                                        }),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.textStyle(
